@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Santa's Trip Around the World</title>
+<meta name="claude:search" content="A 3D Christmas game. Fly Santa's sleigh and reindeer around a small round planet, land at twenty houses in seven places, go down the chimney, sneak past squeaky ducks and sleepy kids, and put presents under the tree before sunrise. A second mode, Santa's Last Delivery, is a first-person shooter against masked present thieves. Snowy moonlit look, works with keyboard or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="menu">
+<div id="view" role="img" aria-label="3D view of the game"></div>
+<p id="load">Loading the presents...</p>
+
+<div id="hud">
+  <div id="stats">
+    <div><b id="bagN">12 / 12</b><span>Presents in bag</span></div>
+    <div><b id="houseN">0 / 20</b><span>Houses done</span></div>
+    <div><b id="scoreN">0</b><span>Score</span></div>
+  </div>
+  <div id="clock"><b id="clockN">12:00 AM</b><span id="clockL">Sunrise at 6:00</span></div>
+  <button id="pauseB" aria-label="Pause"><i></i><i></i></button>
+  <div id="fly">
+    <div id="go"><svg id="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 21 12 16.500 4 21Z"/></svg><div><b id="goN"></b><span id="goL"></span></div></div>
+    <canvas id="globe" width="260" height="260" aria-label="Map of the planet"></canvas>
+    <div class="meter" id="magic"><span>Magic boost</span><div><i id="magicBar"></i></div></div>
+  </div>
+  <div id="sneaky" hidden><b id="leftN"></b><div class="meter"><span id="noiseL">Noise</span><div><i id="noiseBar"></i></div></div></div>
+  <div id="lastHud">
+    <div id="ouch"></div><div id="cross"><i></i><i></i><i></i><i></i></div>
+    <div id="hp"><span>Health</span><b id="hpN">100</b><div class="bar"><i id="hpBar"></i></div></div>
+    <div id="wave"><b id="waveN"></b><span id="waveL"></span><div id="boss" hidden><span>The Coal Boss</span><div class="bar"><i id="bossBar"></i></div></div></div>
+    <div id="pts"><span>Score</span><b id="lScore">0</b></div>
+    <div id="gun"><span id="gunN"></span><b id="ammoN"></b><div id="slots"><i>1</i><i>2</i><i>3</i></div></div>
+  </div>
+  <div id="prompt" hidden><kbd>E</kbd><span id="promptText"></span></div>
+  <div id="fps" hidden>60 FPS</div>
+  <div id="toast" role="status"></div>
+  <div id="touch">
+    <div id="joy"><div id="nub"></div></div>
+    <div id="gunBtns"><button id="tGun">Gun</button><button data-key="KeyR">Reload</button><button data-key="Space">Jump</button><button data-key="KeyE">Drop off</button><button id="tFire">Fire</button></div>
+    <div id="btns"><button data-key="KeyQ" class="f">Down</button><button data-key="Space" class="f">Up</button><button data-key="ShiftLeft"><span class="f">Boost</span><span class="h">Sneak</span></button><button data-key="KeyE" id="tE">Go</button></div>
+  </div>
+</div>
+<div id="wipe"></div>
+
+<section id="title" class="screen" hidden>
+  <h1>Santa's Trip Around the World</h1>
+  <p>Fly the sleigh to 20 houses. Go down each chimney, sneak to the tree and leave the presents.</p>
+  <div class="row"><button id="cont" class="big" hidden>Continue</button><button id="play" class="big">Play</button><button id="modesB">Game modes</button><button id="setB">Settings</button></div>
+  <dl class="keys">
+    <div><dt>W A S D</dt><dd>Drive and walk</dd></div><div><dt>Space / Q</dt><dd>Fly up / down</dd></div><div><dt>Shift</dt><dd>Boost, or sneak indoors</dd></div><div><dt>E</dt><dd>Chimney, presents, cookies</dd></div>
+  </dl>
+</section>
+<section id="modes" class="screen card" hidden>
+  <h2>Game modes</h2>
+  <button id="eve" class="mode"><b>Christmas Eve</b><span>Deliver to 20 houses before sunrise.</span></button>
+  <button id="relax" class="mode"><b>Relaxed</b><span>The same trip with no timer.</span></button>
+  <button id="lastB" class="mode hot"><b>Santa's Last Delivery</b><span>First-person shooter. Fight off the Naughty List gang, beat the Coal Boss and drop off the last present.</span></button>
+  <p class="how">Mouse to aim, click to shoot, W A S D to move, Shift to run, Space to jump, R to reload, 1 2 3 to switch guns.</p>
+  <button id="back">Back</button>
+</section>
+<section id="settings" class="screen card" hidden>
+  <h2>Settings</h2>
+  <button id="oMusic"></button><button id="oSfx"></button><button id="oLow"></button><button id="oApi"></button><p id="apiInfo"></p><button id="oVulkan" hidden>Play on Vulkan (PC)</button><button id="oFps"></button><button id="oBlood"></button><button id="setBack" class="big">Back</button>
+</section>
+<section id="vulkan" class="screen card" hidden>
+  <h2>Play on Vulkan</h2>
+  <p id="vkText"></p>
+  <button id="vkGet" class="big">Download Vulkan version</button>
+  <ol id="vkSteps"><li>Open the download and unzip the whole folder.</li><li>Double-click Play-With-Vulkan.bat.</li><li>The game opens in its own window.</li></ol>
+  <button id="vkBack">Back</button>
+</section>
+<section id="pause" class="screen card" hidden>
+  <h2>Paused</h2>
+  <button id="resume" class="big">Keep going</button><button id="setB2">Settings</button><button id="quit">Save and quit</button>
+</section>
+<section id="end" class="screen card" hidden>
+  <h2 id="endH"></h2><p id="endP"></p>
+  <div id="endS"><svg viewBox="0 0 24 24"><path d="m12 1.500 3.200 7 7.600.8-5.700 5.100 1.600 7.500L12 18.100 5.300 21.900l1.600-7.500L1.200 9.300l7.600-.8Z"/></svg><svg viewBox="0 0 24 24"><path d="m12 1.500 3.200 7 7.600.8-5.700 5.100 1.600 7.500L12 18.100 5.300 21.900l1.600-7.500L1.200 9.300l7.600-.8Z"/></svg><svg viewBox="0 0 24 24"><path d="m12 1.500 3.200 7 7.600.8-5.700 5.100 1.600 7.500L12 18.100 5.300 21.900l1.600-7.500L1.200 9.300l7.600-.8Z"/></svg></div>
+  <dl id="endD"></dl><button id="again" class="big">Play again</button><button id="menuB">Main menu</button>
+</section>
+
+<script src="engine.js"></script>
+<script src="webgpu.js"></script>
+<script src="models.js"></script>
+<script src="world.js"></script>
+<script src="audio.js"></script>
+<script src="input.js"></script>
+<script src="house.js"></script>
+<script src="blood.js"></script>
+<script src="vulkan.js"></script>
+<script src="lastdelivery.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
