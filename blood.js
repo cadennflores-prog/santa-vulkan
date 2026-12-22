@@ -24,9 +24,9 @@ const Blood = {
     this.drops = this.drops.filter(d => d.l > 0);
     for (const s of this.splats) s.t += dt; this.splats = this.splats.filter(s => s.t < 32);
   },
+  build() { this.data = new Float32Array((this.maxDrops * 8 + this.maxSplats * 11) * 30); this.mesh = new Mesh(this.data); this.mesh.dirty = 1; },
   draw() {
     if (!this.drops.length && !this.splats.length) return;
-    if (!this.mesh) { this.data = new Float32Array((this.maxDrops * 8 + this.maxSplats * 11) * 30); this.mesh = new Mesh(this.data); }
     const A = this.data, red = rgb(0x860b16), dark = rgb(0x68070f); let o = 0;
     const v = (x, y, z, nx, ny, nz, c) => { A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = nx; A[o + 4] = ny; A[o + 5] = nz; A[o + 6] = c[0]; A[o + 7] = c[1]; A[o + 8] = c[2]; A[o + 9] = .06; o += 10; };
     this.splats.forEach((s, k) => {

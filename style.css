@@ -110,3 +110,7 @@ h2 { font: 700 44px/1 "Mountains of Christmas", "Trebuchet MS", serif; }
 @media (prefers-reduced-motion: reduce) { #wipe { transition: none; } }
 
 #title #vkNow { width: max-content; max-width: 100%; font-size: 15px; margin: 12px 0; background: var(--panel); border-radius: 14px; padding: 8px 14px; }
+
+/* bars are squeezed with transform, which is cheaper for the browser than changing their width */
+.meter i, .bar i { width: 100%; border-radius: 0; transform-origin: left; will-change: transform; }
+#globe, #arrow, #ouch { will-change: transform; }

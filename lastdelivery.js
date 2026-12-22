@@ -204,14 +204,14 @@ const Last = {
     Game.results(ok ? 'Last delivery done!' : 'They got the presents', ok ? 'The final present is at the door. Christmas is saved.' : 'You made it to wave ' + (this.wave + 1) + ' of ' + WAVES.length + '. Try again!', stars, [['Score', this.score], ['Best score', Math.max(best, this.score)], ['Thieves knocked out', this.kos], ['Headshots', this.heads], ['Time', (T / 60 | 0) + ':' + String(T % 60).padStart(2, '0')]]);
   },
   hud() {
-    const p = this.p, g = GUNS[this.gun], left = this.queue.length + this.foes.filter(e => !e.out).length; $('hpBar').style.width = p.hp + '%'; UI.set('hpN', Math.ceil(p.hp)); $('hp').classList.toggle('hot', p.hp < 35); UI.set('gunN', g.name); UI.set('ammoN', this.loading > 0 ? 'Reloading' : this.mags[this.gun] + ' / ' + (this.extra[this.gun] === Infinity ? '∞' : this.extra[this.gun])); [...$('slots').children].forEach((e, i) => e.classList.toggle('on', i === this.gun));
+    const p = this.p, g = GUNS[this.gun], left = this.queue.length + this.foes.filter(e => !e.out).length; UI.bar('hpBar', p.hp); UI.set('hpN', Math.ceil(p.hp)); $('hp').classList.toggle('hot', p.hp < 35); UI.set('gunN', g.name); UI.set('ammoN', this.loading > 0 ? 'Reloading' : this.mags[this.gun] + ' / ' + (this.extra[this.gun] === Infinity ? '∞' : this.extra[this.gun])); [...$('slots').children].forEach((e, i) => e.classList.toggle('on', i === this.gun));
     UI.set('waveN', this.won ? 'Go to the golden house' : this.wave < 0 || this.rest > 0 ? 'Next wave in ' + Math.max(1, Math.ceil(this.rest)) : 'Wave ' + (this.wave + 1) + ' of ' + WAVES.length); UI.set('waveL', this.won ? Math.round(Math.hypot(p.x, p.z + 28.4)) + ' m' : left ? left + ' thieves left' : 'Get ready'); UI.set('lScore', this.score.toLocaleString('en-US'));
-    const B = this.foes.find(e => e.kind === 'boss' && !e.out); $('boss').hidden = !B; if (B) $('bossBar').style.width = B.hp / B.t.hp * 100 + '%';
-    $('cross').classList.toggle('hit', this.hit > 0); $('cross').classList.toggle('head', this.hit > 0 && !!this.hitHead); $('ouch').style.opacity = Math.max(this.hurt * .9, p.hp < 35 ? .35 : 0);
+    const B = this.foes.find(e => e.kind === 'boss' && !e.out); $('boss').hidden = !B; if (B) UI.bar('bossBar', B.hp / B.t.hp * 100);
+    $('cross').classList.toggle('hit', this.hit > 0); $('cross').classList.toggle('head', this.hit > 0 && !!this.hitHead); UI.style('ouch', 'opacity', (Math.max(this.hurt * .9, p.hp < 35 ? .35 : 0) * 25 | 0) / 25);
   },
   draw(t) {
     const p = this.p, end = Game.mode === 'lastend', sh = this.shake * .09; let e = this.eye(), f = this.aim(); if (end) { const a = t * .12; e = [Math.sin(a) * 27, 12, -4 + Math.cos(a) * 27]; f = V.norm(V.sub([0, 3, -4], e)); } else f = V.norm(V.add(f, [Math.sin(t * 61) * sh, Math.sin(t * 53) * sh, Math.sin(t * 47) * sh]));
-    const env = { t, fov: 1.12 * (innerWidth < innerHeight ? 1.15 : 1), up: [0, 1, 0], eye: e, look: V.add(e, f), sun: V.norm([.45, .75, .4]), sunC: [.95, 1.12, 1.55], sky: [.3, .42, .78], gnd: [.13, .15, .3], fog: [.05, .1, .25], fogK: .00016, exp: 1.12, lights: [], shC: [p.x + f[0] * 14, 0, p.z + f[2] * 14], shR: 32, hor: [.05, .115, .3], top: [.006, .013, .05], aur: .8, dawn: 0 };
+    const env = { t, fov: 1.12 * (R3.cw < R3.ch ? 1.15 : 1), up: [0, 1, 0], eye: e, look: V.add(e, f), sun: V.norm([.45, .75, .4]), sunC: [.95, 1.12, 1.55], sky: [.3, .42, .78], gnd: [.13, .15, .3], fog: [.05, .1, .25], fogK: .00016, exp: 1.12, lights: [], shC: [p.x + f[0] * 14, 0, p.z + f[2] * 14], shR: 32, hor: [.05, .115, .3], top: [.006, .013, .05], aur: .8, dawn: 0 };
     for (const m of this.map) R3.draw(m, null, !m.late);
     Blood.draw();
     if (this.blast) env.lights.push({ p: V.add(this.blast.p, [0, 1, 0]), c: [6, 3, 1], r: 16 }); if (this.flash > 0) env.lights.push({ p: V.mad(e, f, 1.4), c: [2.4, 1.5, .7], r: 9 });
@@ -226,9 +226,9 @@ const Last = {
     for (const d of this.drops) { const y = .45 + Math.sin(t * 3 + d.x) * .1; R3.draw(d.kind === 'cookie' ? Actors.cookies : this.ammo, M.trs(d.x, y, d.z, t * 1.5, d.kind === 'cookie' ? 1.3 : 1)); R3.pt([d.x, y + .2, d.z], d.kind === 'cookie' ? [1, .8, .4] : [.3, 1, .5], 2, .35); }
     if (this.won) { R3.glow(World.beam, M.trs(0, 0, -28.3, t * .3, 1.4), [1.2, 1.2, 1.2]); if (end) R3.draw(Actors.gifts[0], M.trs(0, 0, -28.3, .3, 1.3)); }
     for (const a of this.parts) { const k = clamp(a.l / a.m, 0, 1); R3.pt(a.p, a.c, a.s * (.5 + k * .5), k); }
-    const B = 44, w = v => ((v % B) + B) % B; for (const s of Game.flakes) R3.pt([e[0] - 22 + w(s[0] + Math.sin(t + s[2]) * .5 - e[0]), e[1] - 22 + w(s[1] - t * 2.6 * s[3] - e[1]), e[2] - 22 + w(s[2] - e[2])], [.75, .85, 1], .1 * s[3], .6);
+    const B = 44, w = v => ((v % B) + B) % B; for (const s of Game.flakes) R3.flake(e[0] - 22 + w(s[0] + Math.sin(t + s[2]) * .5 - e[0]), e[1] - 22 + w(s[1] - t * 2.6 * s[3] - e[1]), e[2] - 22 + w(s[2] - e[2]), .1 * s[3]);
     if (!end) { // the gun in Santa's hands
-      const z = f, x = V.norm(V.cross([0, 1, 0], z)), y = V.cross(z, x), L = this.loading > 0 ? Math.sin(clamp(this.loading / GUNS[this.gun].load, 0, 1) * Math.PI) : 0, bob = Math.min(1, Math.hypot(p.vx, p.vz) / 6), nar = innerWidth < innerHeight ? .6 : 1, m = M.mul(M.basis(x, y, z, e), M.trs(-.3 * nar + Math.sin(p.step) * .012 * bob, -.25 - L * .18 - (this.drawn || 0) * .8 + Math.abs(Math.cos(p.step)) * .012 * bob, .78 - this.kick * .1, .05, .78, L * .55 - this.kick * .12));
+      const z = f, x = V.norm(V.cross([0, 1, 0], z)), y = V.cross(z, x), L = this.loading > 0 ? Math.sin(clamp(this.loading / GUNS[this.gun].load, 0, 1) * Math.PI) : 0, bob = Math.min(1, Math.hypot(p.vx, p.vz) / 6), nar = R3.cw < R3.ch ? .6 : 1, m = M.mul(M.basis(x, y, z, e), M.trs(-.3 * nar + Math.sin(p.step) * .012 * bob, -.25 - L * .18 - (this.drawn || 0) * .8 + Math.abs(Math.cos(p.step)) * .012 * bob, .78 - this.kick * .1, .05, .78, L * .55 - this.kick * .12));
       R3.draw(this.guns[this.gun], m, false); if (this.flash > 0) R3.pt(M.pt(m, [0, .05, .9]), this.gun === 1 ? [.6, .85, 1] : [1, .7, .3], .55, 1);
     }
     R3.render(env);

@@ -22,7 +22,7 @@ if not defined B (
   pause
   exit /b
 )
-start "" "%B%" --user-data-dir="%LocalAppData%\SantaVulkanGame" --use-gl=angle --use-angle=vulkan --no-first-run --no-default-browser-check --start-maximized --app="file:///%~dp0game/index.html"
+start "" "%B%" --user-data-dir="%LocalAppData%\SantaVulkanGame" --use-gl=angle --use-angle=vulkan --force_high_performance_gpu --disable-background-networking --no-first-run --no-default-browser-check --start-maximized --app="file:///%~dp0game/index.html"
 `;
 const VULKAN_README = `Santa's Trip Around the World - PC version for Vulkan
 

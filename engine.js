@@ -207,22 +207,23 @@ void main(){
 let gl;
 class Mesh {
   constructor(data) {
-    this.data = data; this.n = data.length / 10; this.late = false; this.dirty = 0;
+    Mesh.all.add(this); this.data = data; this.n = data.length / 10; this.late = false; this.dirty = 0;
     // a ball that fits around the whole mesh, used to tell if it is in view
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < data.length; i += 10) for (let k = 0; k < 3; k++) { const q = data[i + k]; if (q < lo[k]) lo[k] = q; if (q > hi[k]) hi[k] = q; }
     this.c = V.mul(V.add(lo, hi), .5); this.r = V.len(V.sub(hi, lo)) / 2;
   }
   // call after changing the numbers in data
   changed(points) { this.n = points; this.dirty++; }
-  free() { if (this.vao) { gl.deleteBuffer(this.vb); gl.deleteVertexArray(this.vao); this.vao = null; } if (this.gpu) { this.gpu.destroy(); this.gpu = null; } }
+  free() { Mesh.all.delete(this); if (this.vao && this.ep === GLBackend.epoch) { gl.deleteBuffer(this.vb); gl.deleteVertexArray(this.vao); this.vao = null; } if (this.gpu) { this.gpu.destroy(); this.gpu = null; } }
 }
+Mesh.all = new Set();
 
 const GLBackend = {
-  name: 'webgl',
+  name: 'webgl', aa: true, epoch: 0,
   init(canvas) {
-    gl = canvas.getContext('webgl2', { antialias: (window.devicePixelRatio || 1) < 1.6, alpha: false, powerPreference: 'high-performance' });
+    gl = canvas.getContext('webgl2', { antialias: this.aa && (window.devicePixelRatio || 1) < 1.6, alpha: false, powerPreference: 'high-performance' });
     if (!gl) return false;
-    this.canvas = canvas;
+    this.canvas = canvas; this.epoch++;
     const prog = (v, f) => {
       const p = gl.createProgram();
       [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(([t, s]) => {
@@ -256,13 +257,15 @@ const GLBackend = {
   },
   shadowSize(n) { gl.bindTexture(gl.TEXTURE_2D, this.shTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, n, n, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null); },
   bind(m) {
-    if (!m.vao) {
-      m.vao = gl.createVertexArray(); m.vb = gl.createBuffer(); m.seen = m.dirty; gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferData(gl.ARRAY_BUFFER, m.data, m.dirty ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+    if (!m.vao || m.ep !== this.epoch) {
+      m.ep = this.epoch; m.vao = gl.createVertexArray(); m.vb = gl.createBuffer(); m.seen = m.dirty; gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferData(gl.ARRAY_BUFFER, m.data, m.dirty ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
       [[0, 3, 0], [1, 3, 12], [2, 3, 24], [3, 1, 36]].forEach(([i, s, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, s, gl.FLOAT, false, 40, o); });
       return;
     }
     gl.bindVertexArray(m.vao); if (m.seen !== m.dirty) { m.seen = m.dirty; gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.data, 0, m.n * 10); }
   },
+  // send every model to the graphics card now, so it never has to happen during play
+  warm() { for (const m of Mesh.all) this.bind(m); gl.bindVertexArray(null); },
   // f: everything R3.render worked out for this frame
   frame(e, f) {
     const { VP, SM, see, cast } = f;
@@ -311,11 +314,18 @@ const R3 = {
       if (!ok) { c.remove(); return false; } this.ready[name] = c;
     }
     for (const k in this.ready) this.ready[k].hidden = k !== name;
-    this.canvas = this.ready[name]; this.be = B; this.SM = null; B.shadowSize(this.shSize); return true;
+    this.canvas = this.ready[name]; this.be = B; this.SM = null; B.shadowSize(this.shSize); B.warm(); return true;
+  },
+  // edge smoothing can only be picked when a WebGL canvas is made, so changing it makes a new one
+  async smoothEdges(on) {
+    if (GLBackend.aa === on) return; GLBackend.aa = on; const old = this.ready.webgl, og = gl; if (!old) return; delete this.ready.webgl;
+    if (this.be === GLBackend) await this.use('webgl'); old.remove(); const x = og.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
   },
   shadowSize(n) { this.shSize = n; this.SM = null; if (this.be) this.be.shadowSize(n); },
   resize() {
-    const c = this.canvas, d = Math.min(window.devicePixelRatio || 1, this.maxDpr) * this.scale, w = Math.max(1, this.box.clientWidth * d | 0), h = Math.max(1, this.box.clientHeight * d | 0);
+    // measured only when the window changes, because asking every frame makes the browser redo the page layout
+    if (!this.cw) { const m = () => { this.cw = this.box.clientWidth || innerWidth; this.ch = this.box.clientHeight || innerHeight; }; m(); addEventListener('resize', m); if (window.ResizeObserver) new ResizeObserver(m).observe(this.box); }
+    const c = this.canvas, d = Math.min(window.devicePixelRatio || 1, this.maxDpr) * this.scale, w = Math.max(1, this.cw * d | 0), h = Math.max(1, this.ch * d | 0);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     this.asp = w / h;
   },
@@ -331,6 +341,8 @@ const R3 = {
     return see.sort((a, b) => a[3] - b[3]);
   },
   glow(mesh, m, tint) { this.glows.push([mesh, m || this.ident, tint]); },
+  // one snowflake, written straight into the list so it leaves no garbage behind
+  flake(x, y, z, s) { if (this.nPt >= this.ptN) return; const a = this.ptA, i = this.nPt++ * 7; a[i] = x; a[i + 1] = y; a[i + 2] = z; a[i + 3] = .45; a[i + 4] = .51; a[i + 5] = .6; a[i + 6] = s; },
   // one soft round light dot
   pt(p, c, s, k = 1) {
     if (this.nPt >= this.ptN) return;

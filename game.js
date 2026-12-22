@@ -7,15 +7,19 @@ const SAVE = 'santa-world-save-v1';
 const UI = {
   toast(t) { const e = $('toast'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
   prompt(t) { if (this.pt === t) return; this.pt = t; $('prompt').hidden = !t; $('promptText').textContent = t; $('tE').classList.toggle('lit', !!t); },
-  set(id, v) { const e = $(id); if (e.textContent !== String(v)) e.textContent = v; },
+  // only touch the page when something really changed
+  was: {},
+  set(id, v) { v = String(v); if (this.was[id] !== v) { this.was[id] = v; $(id).textContent = v; } },
+  style(id, k, v) { const n = id + k; if (this.was[n] !== v) { this.was[n] = v; $(id).style[k] = v; } },
+  bar(id, pct) { this.style(id, 'transform', `scaleX(${Math.round(clamp(pct, 0, 100) * 2) / 200})`); },
   show(id) { ['title', 'modes', 'settings', 'vulkan', 'pause', 'end'].forEach(k => $(k).hidden = k !== id); document.body.classList.toggle('menu', !!id); if (id) { const b = $(id).querySelector('button.big:not([hidden])'); if (b) b.focus({ preventScroll: true }); } },
   hud() {
     const G = Game, s = G.s; this.set('bagN', s.bag + ' / ' + BAG); this.set('houseN', s.done.length + ' / ' + World.houses.length); this.set('scoreN', s.score.toLocaleString('en-US'));
     if (s.mode === 'eve') { const m = Math.min(360, s.time / NIGHT * 360) | 0, h = m / 60 | 0; this.set('clockN', (h || 12) + ':' + String(m % 60).padStart(2, '0') + ' AM'); this.set('clockL', s.time > NIGHT * .8 ? 'Hurry, sunrise!' : 'Sunrise at 6:00'); } else { this.set('clockN', 'No rush'); this.set('clockL', 'Relaxed night'); }
     $('clock').classList.toggle('hot', s.mode === 'eve' && s.time > NIGHT * .8);
     const inn = G.mode === 'house'; $('fly').hidden = inn; $('sneaky').hidden = !inn;
-    if (inn) { const n = House.noise; $('noiseBar').style.width = n + '%'; $('sneaky').classList.toggle('hot', n > 60 || House.seen); this.set('noiseL', House.seen ? 'They can see you!' : n > 60 ? 'Shhh!' : 'Noise'); this.set('leftN', House.left ? House.left + (House.left > 1 ? ' presents to place' : ' present to place') : 'Go back to the fireplace'); }
-    else { $('magicBar').style.width = G.magic + '%'; }
+    if (inn) { const n = House.noise; this.bar('noiseBar', n); $('sneaky').classList.toggle('hot', n > 60 || House.seen); this.set('noiseL', House.seen ? 'They can see you!' : n > 60 ? 'Shhh!' : 'Noise'); this.set('leftN', House.left ? House.left + (House.left > 1 ? ' presents to place' : ' present to place') : 'Go back to the fireplace'); }
+    else { this.bar('magicBar', G.magic); }
   },
   globe() {
     const c = $('globe'), S = Game.f, x = c.getContext('2d'), W = c.width, R = W / 2 - 6, rt = V.cross(S.f, S.d); x.clearRect(0, 0, W, W); x.fillStyle = '#12305e'; x.beginPath(); x.arc(W / 2, W / 2, R + 4, 0, 7); x.fill();
@@ -28,19 +32,23 @@ const UI = {
 };
 
 const Game = {
-  mode: 'title', t: 0, magic: 100, parts: [], flakes: [], drift: [0, 0, 0], shake: 0,
+  mode: 'title', t: 0, even: 1 / 60, magic: 100, parts: [], flakes: [], drift: [0, 0, 0], shake: 0,
   fresh: mode => ({ mode, done: [], bag: BAG, score: 0, time: 0, cookies: 0, caught: 0, perfect: 0 }),
   async init() {
     R3.box = $('view'); let want = 'webgl'; try { want = JSON.parse(localStorage.getItem('santa-world-options') || '{}').api || want; } catch (e) { }
     if (!await R3.use(want) && !await R3.use(want === 'webgpu' ? 'webgl' : 'webgpu')) { $('load').textContent = 'This game needs WebGL 2 or WebGPU. Try a newer browser, or turn on graphics acceleration.'; return; }
-    this.s = this.fresh('eve'); Actors.build(); World.build(); Input.init(); Last.wire(); this.resetFlight();
+    this.s = this.fresh('eve'); Actors.build(); World.build(); Blood.build(); Last.build(); Input.init(); Last.wire(); this.resetFlight();
     for (let i = 0; i < 380; i++) this.flakes.push([Math.random() * 60, Math.random() * 60, Math.random() * 60, .6 + Math.random() * .8]);
     this.setQ(1);
     try { const o = JSON.parse(localStorage.getItem('santa-world-options') || '{}'); if (o.music === false) Snd.music = false; if (o.sfx === false) Snd.sfx = false; this.setQ(o.q === undefined ? (o.low ? 0 : 1) : o.q); this.fps = !!o.fps; Blood.on = o.blood !== false; } catch (e) { }
+    // send all the models over and draw once behind the loading screen, so nothing is left to do during play
+    R3.resize(); R3.be.warm(); this.draw(0); this.draw(0);
     this.wire(); this.refreshOptions(); $('load').hidden = true; UI.show('title'); $('cont').hidden = !this.load(true);
     let last = performance.now(), skip = 0;
     const loop = now => {
-      requestAnimationFrame(loop); if (document.hidden) { last = now; return; } const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .05);
+      requestAnimationFrame(loop); if (document.hidden) { last = now; return; } const raw = (now - last) / 1000; last = now;
+      // screens tick evenly but the clock wobbles a little, so even out the small wobbles
+      this.even += (raw - this.even) * .15; if (Math.abs(raw - this.even) > .006) this.even = raw; const dt = Math.min(this.even, .05);
       this.step(dt); if (this.paused && ++skip % 6) return; this.draw(dt); if (!this.paused && raw < .3) this.tune(raw);
     };
     requestAnimationFrame(loop);
@@ -62,7 +70,7 @@ const Game = {
   apiName() { const i = R3.be.info(); return R3.be.name === 'webgpu' ? 'WebGPU' : i ? i + ' (WebGL 2)' : 'WebGL 2'; },
   apiText() { const i = R3.be.info(); return R3.be.name === 'webgpu' ? 'WebGPU ' + i : R3.be.slow ? 'Running on ' + (i || 'software') + ' without your graphics card, which is slow. Turn on graphics acceleration in your browser settings.' : i === 'Vulkan' ? 'Vulkan is on.' : i ? 'Your browser is running this on ' + i + '.' : 'Works in almost every browser.'; },
   // graphics levels: 0 fast, 1 smooth (the normal one), 2 pretty
-  setQ(q) { this.q = q; const g = this.gov = { n: 0, acc: 0, top: q ? 1 : .7, was: 0, good: 0, stuck: false }; R3.scale = g.top; R3.shadows = q > 0; R3.maxDpr = q === 2 ? 2 : 1.25; R3.maxLights = [4, 6, 8][q]; if (q) R3.shadowSize(q === 2 ? 2048 : 1024); },
+  setQ(q) { this.q = q; const g = this.gov = { n: 0, acc: 0, top: q ? 1 : .7, was: 0, good: 0, stuck: false }; R3.scale = g.top; R3.shadows = q > 0; R3.maxDpr = q === 2 ? 2 : 1.25; R3.maxLights = [4, 6, 8][q]; if (q) R3.shadowSize(q === 2 ? 2048 : 1024); if (R3.be) R3.smoothEdges(q > 0); },
   // watch the frame rate. If it drops, draw fewer pixels, then turn shadows off
   tune(raw) {
     const g = this.gov; g.acc += raw; if (++g.n < 40) return; const f = g.n / g.acc; g.n = g.acc = 0; if (this.fps) UI.set('fps', Math.round(f) + ' FPS'); if (g.stuck) return;
@@ -127,14 +135,14 @@ const Game = {
     if (this.s.bag < BAG && surfDist(S.d, REGIONS[0].c) < 24 && S.alt < 24) { this.s.bag = BAG; this.magic = 100; Snd.fxp('win'); Snd.fxp('hoho'); UI.toast('Bag filled up by the elves!'); this.burst(P, 40); this.save(); }
     // nearest house, or home when there are not enough presents
     let best = null, bd = 1e9, here = null, hd = 13; for (const h of World.houses) if (!h.done) { const d = surfDist(S.d, h.d); if (d < bd && h.need <= this.s.bag) { bd = d; best = h; } if (d < hd) { hd = d; here = h; } }
-    const T = best ? best.d : REGIONS[0].c, D = best ? bd : surfDist(S.d, T), rt = V.cross(S.f, S.d); $('arrow').style.transform = `rotate(${Math.atan2(V.dot(T, rt), V.dot(T, S.f))}rad)`; UI.set('goN', best ? best.name : 'North Pole'); UI.set('goL', (best ? best.region.name : 'Fill the bag') + ', ' + Math.round(D) + ' m');
+    const T = best ? best.d : REGIONS[0].c, D = best ? bd : surfDist(S.d, T), rt = V.cross(S.f, S.d); UI.style('arrow', 'transform', `rotate(${Math.atan2(V.dot(T, rt), V.dot(T, S.f)).toFixed(2)}rad)`); UI.set('goN', best ? best.name : 'North Pole'); UI.set('goL', (best ? best.region.name : 'Fill the bag') + ', ' + Math.round(D) + ' m');
     if (here && S.alt < 26 && !this.fading) { if (here.need > this.s.bag) UI.prompt('Not enough presents. Go to the North Pole'); else { UI.prompt('Go down the chimney: ' + here.name); if (Input.pressed('KeyE')) this.enterHouse(here); } } else UI.prompt('');
   },
   pos() { return V.mul(this.f.d, PLANET_R + this.f.alt); },
 
   draw(dt) {
     if (this.mode === 'last' || this.mode === 'lastend') { Last.draw(this.t); return; }
-    const t = this.t, wide = clamp(innerWidth / innerHeight, .45, 2.2), narrow = wide < 1 ? 1 / Math.pow(wide, .75) : 1;
+    const t = this.t, wide = clamp(R3.cw / R3.ch, .45, 2.2), narrow = wide < 1 ? 1 / Math.pow(wide, .75) : 1;
     if (this.mode === 'house') {
       const s = House.s, env = { t, fov: .72, up: [0, 1, 0], sun: V.norm([-.35, .85, .5]), sunC: [.5, .58, .85], sky: [.34, .36, .52], gnd: [.2, .14, .12], fog: [0, 0, 0], fogK: 0, exp: 1.05, lights: [], shC: [0, 0, 0], shR: 11, hor: [.05, .07, .16], top: [.012, .02, .06], aur: 0, dawn: 0 };
       const kx = wide < 1.3 ? .8 : .35; env.look = [s.x * kx, .9, s.z * .25 - .6]; env.eye = [s.x * kx * .9, 11.2 * narrow, 13.4 * narrow + s.z * .25]; House.draw(t, env); R3.render(env); return;
@@ -154,7 +162,7 @@ const Game = {
     if (!title) for (const s of World.stars) if (s.off <= 0 && V.dot(s.d, up) > .7) { const c = V.mul(s.d, PLANET_R + s.h + Math.sin(t * 2 + s.h) * .4), x = V.rot(eastAt(s.d), s.d, t * 1.6); R3.draw(World.starMesh, M.basis(x, s.d, V.cross(x, s.d), c), false); R3.pt(c, [1, .7, .25], 3.4, .4); }
     for (const p of this.parts) { const k = clamp(p.l / p.m, 0, 1); R3.pt(p.p, p.c, p.s * (.5 + k * .5), k); }
     // falling snow that wraps around the camera
-    this.drift = V.mad(this.drift, up, -dt * 3.2); this.drift[0] += Math.sin(t * .7) * dt * .8; const B = 60, w = v => ((v % B) + B) % B; for (const f of this.flakes) { const p = [0, 1, 2].map(i => eye[i] - B / 2 + w(f[i] + this.drift[i] * f[3] - eye[i])); R3.pt(p, [.75, .85, 1], .17 * f[3], .6); }
+    this.drift = V.mad(this.drift, up, -dt * 3.2); this.drift[0] += Math.sin(t * .7) * dt * .8; const B = 60, w = v => ((v % B) + B) % B; for (const f of this.flakes) { const D = this.drift, k = f[3]; R3.flake(eye[0] - 30 + w(f[0] + D[0] * k - eye[0]), eye[1] - 30 + w(f[1] + D[1] * k - eye[1]), eye[2] - 30 + w(f[2] + D[2] * k - eye[2]), .17 * k); }
     R3.render(env);
   }
 };

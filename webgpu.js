@@ -93,12 +93,14 @@ const GPUBackend = {
     this.shT = this.dev.createTexture({ size: [n, n], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING }); this.shV = this.shT.createView();
     this.b1 = this.dev.createBindGroup({ layout: this.g1, entries: [{ binding: 0, resource: this.shV }, { binding: 1, resource: this.smp }] });
   },
+  warm() { for (const m of Mesh.all) if (!m.gpu) this.upload(m); },
+  upload(m) { m.gpu = this.dev.createBuffer({ size: m.data.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST }); this.dev.queue.writeBuffer(m.gpu, 0, m.data); m.gseen = m.dirty; },
   targets() {
     const w = this.canvas.width, h = this.canvas.height; if (this.tw === w && this.th === h) return; this.tw = w; this.th = h; [this.cT, this.dT].forEach(t => t && t.destroy());
     const mk = format => this.dev.createTexture({ size: [w, h], sampleCount: this.ms, format, usage: GPUTextureUsage.RENDER_ATTACHMENT }); this.cT = this.ms > 1 ? mk(this.fmt) : null; this.dT = mk('depth24plus'); this.cV = this.cT && this.cT.createView(); this.dV = this.dT.createView();
   },
   bind(p, m) {
-    if (!m.gpu) { m.gpu = this.dev.createBuffer({ size: m.data.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST }); this.dev.queue.writeBuffer(m.gpu, 0, m.data); m.gseen = m.dirty; }
+    if (!m.gpu) this.upload(m);
     else if (m.gseen !== m.dirty) { m.gseen = m.dirty; this.dev.queue.writeBuffer(m.gpu, 0, m.data, 0, m.n * 10); }
     p.setVertexBuffer(0, m.gpu);
   },
