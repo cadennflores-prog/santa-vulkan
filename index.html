@@ -6,7 +6,7 @@
 <meta name="claude:search" content="A 3D Christmas game. Fly Santa's sleigh and reindeer around a small round planet, land at twenty houses in seven places, go down the chimney, sneak past squeaky ducks and sleepy kids, and put presents under the tree before sunrise. A second mode, Santa's Last Delivery, is a first-person shooter against masked present thieves. Snowy moonlit look, works with keyboard or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@600;800&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body class="menu">
 <div id="view" role="img" aria-label="3D view of the game"></div>
@@ -47,7 +47,8 @@
 <section id="title" class="screen" hidden>
   <h1>Santa's Trip Around the World</h1>
   <p>Fly the sleigh to 20 houses. Go down each chimney, sneak to the tree and leave the presents.</p>
-  <div class="row"><button id="cont" class="big" hidden>Continue</button><button id="play" class="big">Play</button><button id="modesB">Game modes</button><button id="setB">Settings</button></div>
+  <div class="row"><button id="cont" class="big" hidden>Continue</button><button id="play" class="big">Play</button><button id="modesB">Game modes</button><button id="setB">Settings</button><button id="vkTitle" hidden>Turn on Vulkan</button></div>
+  <p id="vkNow" hidden></p>
   <dl class="keys">
     <div><dt>W A S D</dt><dd>Drive and walk</dd></div><div><dt>Space / Q</dt><dd>Fly up / down</dd></div><div><dt>Shift</dt><dd>Boost, or sneak indoors</dd></div><div><dt>E</dt><dd>Chimney, presents, cookies</dd></div>
   </dl>
@@ -62,10 +63,10 @@
 </section>
 <section id="settings" class="screen card" hidden>
   <h2>Settings</h2>
-  <button id="oMusic"></button><button id="oSfx"></button><button id="oLow"></button><button id="oApi"></button><p id="apiInfo"></p><button id="oVulkan" hidden>Play on Vulkan (PC)</button><button id="oFps"></button><button id="oBlood"></button><button id="setBack" class="big">Back</button>
+  <button id="oMusic"></button><button id="oSfx"></button><button id="oLow"></button><button id="oApi"></button><p id="apiInfo"></p><a id="goVulkan" class="btn" target="_blank" rel="noopener" hidden>Go to Vulkan version</a><button id="oVulkan" hidden>Turn on Vulkan</button><button id="oFps"></button><button id="oBlood"></button><button id="setBack" class="big">Back</button>
 </section>
 <section id="vulkan" class="screen card" hidden>
-  <h2>Play on Vulkan</h2>
+  <h2>Turn on Vulkan</h2>
   <p id="vkText"></p>
   <button id="vkGet" class="big">Download Vulkan version</button>
   <ol id="vkSteps"><li>Open the download and unzip the whole folder.</li><li>Double-click Play-With-Vulkan.bat.</li><li>The game opens in its own window.</li></ol>
@@ -81,16 +82,16 @@
   <dl id="endD"></dl><button id="again" class="big">Play again</button><button id="menuB">Main menu</button>
 </section>
 
-<script src="engine.js"></script>
-<script src="webgpu.js"></script>
-<script src="models.js"></script>
-<script src="world.js"></script>
-<script src="audio.js"></script>
-<script src="input.js"></script>
-<script src="house.js"></script>
-<script src="blood.js"></script>
-<script src="vulkan.js"></script>
-<script src="lastdelivery.js"></script>
-<script src="game.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/webgpu.js"></script>
+<script src="js/models.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/house.js"></script>
+<script src="js/blood.js"></script>
+<script src="js/vulkan.js"></script>
+<script src="js/lastdelivery.js"></script>
+<script src="js/game.js"></script>
 </body>
 </html>

@@ -72,6 +72,8 @@ kbd { flex: none; width: 34px; height: 34px; display: grid; place-content: cente
 
 /* ---- menus ---- */
 button { font: 800 17px Nunito, "Trebuchet MS", sans-serif; color: var(--snow); background: var(--panel); border: 2px solid #ffffff4d; border-radius: 14px; min-height: 50px; padding: 10px 22px; cursor: pointer; }
+a.btn { font: 800 17px Nunito, "Trebuchet MS", sans-serif; color: var(--snow); text-decoration: none; text-align: center; background: var(--panel); border: 2px solid #ffffff4d; border-radius: 14px; min-height: 44px; padding: 8px 16px; display: block; }
+a.btn:hover { border-color: var(--snow); } a.btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 button:hover { border-color: var(--snow); } button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 button.big { background: var(--red); border-color: var(--red); } button.big:hover { background: #df2f3c; }
 .screen { position: fixed; z-index: 5; }
@@ -106,3 +108,5 @@ h2 { font: 700 44px/1 "Mountains of Christmas", "Trebuchet MS", serif; }
 }
 @media (max-height: 520px) { h1 { font-size: 40px; } #title p { margin: 10px 0; } .keys { display: none; } #prompt, .touch #prompt { bottom: 20px; } #toast { top: 34%; } #go { top: 62px; } .card { padding: 14px; gap: 7px; } }
 @media (prefers-reduced-motion: reduce) { #wipe { transition: none; } }
+
+#title #vkNow { width: max-content; max-width: 100%; font-size: 15px; margin: 12px 0; background: var(--panel); border-radius: 14px; padding: 8px 14px; }

@@ -22,26 +22,34 @@ if not defined B (
   pause
   exit /b
 )
-start "" "%B%" --user-data-dir="%LocalAppData%\SantaVulkanGame" --use-angle=vulkan --no-first-run --no-default-browser-check --start-maximized --app="file:///%~dp0game/index.html"
+start "" "%B%" --user-data-dir="%LocalAppData%\SantaVulkanGame" --use-gl=angle --use-angle=vulkan --no-first-run --no-default-browser-check --start-maximized --app="file:///%~dp0game/index.html"
 `;
 const VULKAN_README = `Santa's Trip Around the World - PC version for Vulkan
 
 1. Unzip the whole folder.
 2. Double-click Play-With-Vulkan.bat
-3. In the game open Settings. Keep Graphics API on WebGL 2.
-   The line under it should say Vulkan.
+3. In the game open Settings. Graphics API should say Vulkan (WebGL 2).
 
 Your PC needs Chrome or Edge, and a graphics card driver with Vulkan.
 If it is slow or will not start, update your graphics driver,
 or play the normal version instead (game/index.html).
 `;
 
+// the website for the Vulkan version. Change this if you move it
+const VULKAN_SITE = 'https://santa-vulkan.vercel.app/';
+
 const Vulkan = {
+  onSite: () => location.hostname === new URL(VULKAN_SITE).hostname,
+  // the normal site gets a link to the Vulkan site. The Vulkan site and the PC version get the setup page
+  setup() {
+    const here = this.onSite() || location.protocol === 'file:', win = this.isWindows(); $('goVulkan').href = VULKAN_SITE; $('goVulkan').hidden = !win || here; $('oVulkan').hidden = !win || !here;
+    if (this.onSite()) { const on = this.running(), i = R3.be.name === 'webgl' ? R3.be.info() : 'WebGPU'; $('vkNow').hidden = false; $('vkNow').textContent = on ? (R3.be.slow ? 'Vulkan is on, but without your graphics card.' : 'Vulkan is on.') : 'Your browser is using ' + (i || 'its own choice') + ' right now.'; $('vkTitle').hidden = on || !win; }
+  },
   isWindows: () => /Windows/.test(navigator.userAgent),
   running: () => R3.be.name === 'webgl' && /Vulkan/i.test(R3.be.info()),
   // what the page should say, and if the download button makes sense here
   open() {
-    let t = 'This downloads the same game for Windows PCs, with a launcher that asks Chrome or Edge to use Vulkan.', can = true;
+    let t = 'A website cannot turn on Vulkan in your browser. This downloads the same game with a launcher that asks Chrome or Edge to use it.', can = true;
     if (this.running() && !R3.be.slow) { t = 'You are already playing on Vulkan!'; can = false; }
     else if (location.protocol === 'file:') { t = 'Close the game and open Play-With-Vulkan.bat to play on Vulkan. Your graphics driver needs to support it.'; can = false; }
     else if (window.self !== window.top) { t = 'Downloads are blocked on this page. Open the game on its own website and press this button there.'; can = false; }
